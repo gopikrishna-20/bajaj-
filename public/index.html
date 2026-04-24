@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BFHL API Tester</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #f4f4f4;
+        color: #222;
+      }
+
+      .container {
+        max-width: 760px;
+        margin: 40px auto;
+        padding: 20px;
+        background: #fff;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+      }
+
+      h1 {
+        margin-top: 0;
+        font-size: 24px;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+      }
+
+      input,
+      textarea {
+        width: 100%;
+        font-size: 14px;
+        padding: 10px;
+        border: 1px solid #bbb;
+        border-radius: 6px;
+        box-sizing: border-box;
+      }
+
+      input {
+        margin-bottom: 12px;
+      }
+
+      textarea {
+        min-height: 160px;
+        font-family: Consolas, "Courier New", monospace;
+      }
+
+      button {
+        margin-top: 12px;
+        padding: 10px 16px;
+        border: none;
+        border-radius: 6px;
+        background: #2563eb;
+        color: #fff;
+        cursor: pointer;
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .error {
+        margin-top: 12px;
+        color: #b00020;
+        font-weight: 600;
+        min-height: 20px;
+      }
+
+      pre {
+        margin-top: 16px;
+        padding: 12px;
+        background: #111827;
+        color: #e5e7eb;
+        border-radius: 6px;
+        overflow-x: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>BFHL API Tester</h1>
+
+      <label for="user-id">user_id</label>
+      <input id="user-id" type="text" placeholder="yourname_ddmmyyyy" />
+
+      <label for="email-id">email_id</label>
+      <input id="email-id" type="email" placeholder="you@example.com" />
+
+      <label for="college-roll-number">college_roll_number</label>
+      <input id="college-roll-number" type="text" placeholder="your_roll" />
+
+      <label for="json-input">Edge Data JSON</label>
+      <textarea id="json-input" placeholder='{"data":["A->B","B->C"]}'>{
+  "data": ["A->B", "B->C"]
+}</textarea>
+
+      <button id="submit-btn" type="button">Submit</button>
+      <div id="error" class="error"></div>
+      <pre id="result">Response will appear here...</pre>
+    </div>
+
+    <script>
+      const userIdInput = document.getElementById("user-id");
+      const emailIdInput = document.getElementById("email-id");
+      const collegeRollNumberInput = document.getElementById("college-roll-number");
+      const jsonInput = document.getElementById("json-input");
+      const submitBtn = document.getElementById("submit-btn");
+      const errorBox = document.getElementById("error");
+      const resultBox = document.getElementById("result");
+
+      function setError(message) {
+        errorBox.textContent = message;
+      }
+
+      function setResult(data) {
+        resultBox.textContent = JSON.stringify(data, null, 2);
+      }
+
+      submitBtn.addEventListener("click", async () => {
+        setError("");
+        resultBox.textContent = "Response will appear here...";
+
+        const userId = userIdInput.value.trim();
+        const emailId = emailIdInput.value.trim();
+        const collegeRollNumber = collegeRollNumberInput.value.trim();
+        const inputText = jsonInput.value.trim();
+
+        if (!userId || !emailId || !collegeRollNumber || !inputText) {
+          setError("Please fill user_id, email_id, college_roll_number, and edge data.");
+          return;
+        }
+
+        let parsedInput;
+        try {
+          parsedInput = JSON.parse(inputText);
+        } catch (error) {
+          setError("Invalid JSON in textarea.");
+          return;
+        }
+
+        if (!Array.isArray(parsedInput.data)) {
+          setError('Input JSON must include "data" as an array.');
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Submitting...";
+
+        try {
+          const response = await fetch("http://localhost:3000/bfhl", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              user_id: userId,
+              email_id: emailId,
+              college_roll_number: collegeRollNumber,
+              data: parsedInput.data
+            })
+          });
+
+          const responseData = await response.json();
+          setResult(responseData);
+
+          if (!response.ok) {
+            setError(responseData.message || "API request failed.");
+          }
+        } catch (error) {
+          setError("Network error. Could not reach API.");
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Submit";
+        }
+      });
+    </script>
+  </body>
+</html>
