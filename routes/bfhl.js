@@ -11,7 +11,7 @@ const { buildFinalResponse } = require("../utils/buildFinalResponse");
 
 const router = express.Router();
 
-router.post("/bfhl", (req, res) => {
+router.post("/", (req, res) => {
   const parsed = validateAndParseInput(req.body);
 
   if (!parsed.ok) {
